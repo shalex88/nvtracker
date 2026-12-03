@@ -1,0 +1,29 @@
+# TrafficCamNet primary detector for the single-camera preview.
+# The launcher stages the ONNX model and labels in the local cache,
+# where TensorRT can also write its compiled engine.
+[property]
+gpu-id=0
+batch-size=1
+gie-unique-id=1
+process-mode=1
+network-type=0
+network-mode=2
+interval=0
+onnx-file=.nvtracker-cache/resnet18_trafficcamnet_pruned.onnx
+model-engine-file=.nvtracker-cache/resnet18_trafficcamnet_pruned.onnx_b1_gpu0_fp16.engine
+labelfile-path=.nvtracker-cache/labels.txt
+num-detected-classes=4
+net-scale-factor=0.00392156862745098
+model-color-format=0
+cluster-mode=2
+
+[class-attrs-all]
+topk=20
+nms-iou-threshold=0.5
+pre-cluster-threshold=0.2
+
+# Class 0 is car. Person (class 2) uses the shared threshold above.
+[class-attrs-0]
+topk=20
+nms-iou-threshold=0.5
+pre-cluster-threshold=0.4
