@@ -25,17 +25,21 @@ Start the [sender](preview-tracker-sender.sh) on the Jetson:
 ./preview-tracker-sender.sh "/opt/nvidia/deepstream/deepstream-9.2/samples/streams/sample_run.mov"
 ```
 
-Wait for MediaMTX to report that the sender is publishing to `tracker`. In another terminal on the **same Jetson**, start the [NVIDIA receiver](preview-tracker-receiver-nvidia.sh):
+Wait for MediaMTX to report that the sender is publishing to `tracker`. Then run either receiver on the viewing machine. Both take the same optional positional argument: the full RTSP URL. Replace `172.25.125.4` with the Jetson's actual IP address.
+
+[NVIDIA receiver](preview-tracker-receiver-nvidia.sh):
 
 ```bash
-./preview-tracker-receiver-nvidia.sh
+./preview-tracker-receiver-nvidia.sh rtsp://172.25.125.4:8554/tracker
 ```
 
-From **another PC**, pass the Jetson's actual IP address to either receiver. For example, with the [software receiver](preview-tracker-receiver-software.sh):
+[Software receiver](preview-tracker-receiver-software.sh):
 
 ```bash
 ./preview-tracker-receiver-software.sh rtsp://172.25.125.4:8554/tracker
 ```
+
+On the **same Jetson**, you can omit the URL. Both receivers default to `rtsp://127.0.0.1:8554/tracker` unless `TRACKER_HOST` or `TRACKER_RTSP_PORT` is set.
 
 The file loops by default. Press **Ctrl+C** in the sender terminal to stop the sender and MediaMTX. Use `TRACKER_LOOP=false` on the sender for a single pass, or `TRACKER_HEADLESS=1` on either receiver to check metadata without opening a window. On shutdown, the receiver prints its counts of matched frames and boxes.
 
