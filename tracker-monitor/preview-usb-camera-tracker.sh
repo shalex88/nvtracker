@@ -4,6 +4,7 @@ set -euo pipefail
 deepstream_dir=${DEEPSTREAM_DIR:-/opt/nvidia/deepstream/deepstream}
 sample_configs="$deepstream_dir/samples/configs/deepstream-app"
 script_dir=$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")
+cache_dir="$script_dir/.nvtracker-cache"
 detector_config=${DETECTOR_CONFIG:-$script_dir/config_infer_primary.txt}
 tracker_config="$sample_configs/config_tracker_NvDCF_perf.yml"
 tracker_library="$deepstream_dir/lib/libnvds_nvmultiobjecttracker.so"
@@ -43,10 +44,21 @@ for asset in "$detector_config" "$tracker_config" "$tracker_library"; do
   fi
 done
 
+# Some Jetson CUDA runtime installs only provide versioned library names.
+# Keep fallback aliases local to this demo and prefer libraries already on the path.
+cuda_alias_dir="$cache_dir/cuda-libs"
+for soname in libcufft.so.12 libcublas.so.13; do
+  library=$(ldconfig -p | awk -v name="$soname" '$1 == name && !found++ { print $NF }')
+  if [[ -n $library && -r $library ]]; then
+    mkdir -p -- "$cuda_alias_dir"
+    ln -sfn -- "$library" "$cuda_alias_dir/${soname%.*}"
+  fi
+done
+export LD_LIBRARY_PATH="$deepstream_dir/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}:$cuda_alias_dir"
+
 if [[ -z "${DETECTOR_CONFIG:-}" ]]; then
   sample_models="$deepstream_dir/samples/models/Primary_Detector"
   sample_model="$sample_models/resnet18_trafficcamnet_pruned.onnx"
-  cache_dir="$script_dir/.nvtracker-cache"
   mkdir -p -- "$cache_dir"
 
   # TensorRT saves rebuilt engines next to the ONNX file.
@@ -77,7 +89,7 @@ pipeline=(gst-launch-1.0 -e
   ! nveglglessink window-width=640 window-height=480 sync="$sync"
 )
 
-printf 'USE_NEW_NVSTREAMMUX=%q' "$USE_NEW_NVSTREAMMUX"
+printf 'USE_NEW_NVSTREAMMUX=%q LD_LIBRARY_PATH=%q' "$USE_NEW_NVSTREAMMUX" "$LD_LIBRARY_PATH"
 for argument in "${pipeline[@]}"; do
   if [[ $argument == '!' || $argument =~ ^[a-zA-Z0-9_./,:=%+-]+$ ]]; then
     printf ' %s' "$argument"
